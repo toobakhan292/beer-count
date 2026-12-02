@@ -160,6 +160,7 @@ let t;function flash(m){const el=$("#saved");el.textContent=m;clearTimeout(t);t=
 const n=v=>Math.max(0,parseInt(v)||0);
 const locTotal=(b,l)=>fieldsOf(l).reduce((a,[f,,m])=>a+n(state.c[b][l][f])*m,0);
 const beerTotal=b=>LOCS.reduce((a,[l])=>a+locTotal(b,l),0);
+const finalOf=b=>beerTotal(b)+n(state.sold[b])+n(state.spill[b]);
 const delivered=b=>n(state.recv[b].b6)*6+n(state.recv[b].b12)*12+n(state.recv[b].b24)*24;
 function prevInfo(){
   const d=$("#date").value;let best=null;
@@ -190,7 +191,7 @@ function render(){
   <div class="tot">
     <div class="big"><span>Counted on hand</span><b id="oh-${b}"></b></div>
     <div class="frow"><div class="fl" id="soldlbl-${b}">Sold since last count</div>${stepper(`data-s="${b}"`,n(state.sold[b]))}</div>
-    <div class="big"><span><b style="font-size:16px">Final number</b></span><b class="final" id="fin-${b}"></b></div>
+    <div class="big"><span><b style="font-size:16px">Final number</b><small style="display:block;color:var(--mute);font-size:12px">Counted + sold + spilled</small></span><b class="final" id="fin-${b}"></b></div>
   </div>
   <div class="recv"><div class="k">Delivered since last count</div>
     ${RECV(b).map(([f,fl])=>`<div class="frow"><div class="fl">${fl}</div>${stepper(`data-r="${b}" data-rf="${f}"`,n(state.recv[b][f]))}</div>`).join("")}</div>
@@ -206,12 +207,12 @@ function renderSummary(){
   const mname=new Date(dv+"T12:00:00").toLocaleDateString(undefined,{month:"long"});
   const cell=f=>BEERS.map(([b])=>`<td>${f(b)}</td>`).join("");
   const chk=b=>{const c=cmpInfo(b);if(!c)return '<span class="dash">-</span>';return c.diff===0?'<span class="okt">&#10003; OK</span>':(c.diff<0?`<span class="badt">Short ${-c.diff}</span>`:`<span class="badt">Over ${c.diff}</span>`)};
-  let counted=0,fin=0;BEERS.forEach(([b])=>{counted+=beerTotal(b);fin+=beerTotal(b)+n(state.sold[b])});
+  let counted=0,fin=0;BEERS.forEach(([b])=>{counted+=beerTotal(b);fin+=finalOf(b)});
   $("#summary").innerHTML=`<div class="sumhead"><h2>Summary</h2><span>${nice}</span></div>
   <table class="sumtab"><tr><th></th>${BEERS.map(([b])=>`<th class="beer-${b}">${SHORT[b]}</th>`).join("")}</tr>
   <tr>${"<td>Counted on hand</td>"+cell(b=>beerTotal(b))}</tr>
   <tr>${"<td>Sold</td>"+cell(b=>n(state.sold[b]))}</tr>
-  <tr class="strong">${"<td>Final number</td>"+cell(b=>beerTotal(b)+n(state.sold[b]))}</tr>
+  <tr class="strong">${"<td>Final number</td>"+cell(b=>finalOf(b))}</tr>
   <tr>${"<td>Delivered</td>"+cell(b=>delivered(b))}</tr>
   <tr>${"<td>Spilled today</td>"+cell(b=>n(state.spill[b]))}</tr>
   <tr>${"<td>Spilled in "+mname+"</td>"+cell(b=>monthSpill(b))}</tr>
@@ -243,7 +244,7 @@ function update(){
     LOCS.forEach(([l,,fs])=>fs.forEach(([f,,m])=>{const e=$(`#ft-${b}-${l}-${f}`);if(e)e.textContent=m>1?"= "+n(state.c[b][l][f])*m+" beers":""}));
     const mname=new Date($("#date").value+"T12:00:00").toLocaleDateString(undefined,{month:"long"});
     $(`#spm-${b}`).textContent="Total spilled in "+mname;$(`#spt-${b}`).textContent=monthSpill(b);
-    $(`#fin-${b}`).textContent=beerTotal(b)+n(state.sold[b]);
+    $(`#fin-${b}`).textContent=finalOf(b);
     const c=cmpInfo(b),box=$(`#cmp-${b}`);
     if(!c){box.className="cmp";box.textContent="No earlier count saved yet, so nothing to compare.";}
     else{
@@ -259,7 +260,7 @@ function reportText(){
   const d=$("#date").value;
   let out="Beer report - "+d+"\n";let grand=0;
   BEERS.forEach(([b,name])=>{
-    const f=beerTotal(b)+n(state.sold[b]);grand+=f;
+    const f=finalOf(b);grand+=f;
     out+="\n"+name+"\n";
     LOCS.forEach(([l,ln,fs])=>{const c=state.c[b][l];out+=`  ${ln}: ${locTotal(b,l)}  (${fs.filter(([f])=>shown(b,f)).map(([f,,m])=>m>1?n(c[f])+"x"+m:n(c[f])+" loose").join(", ")})\n`});
     out+=`  On hand: ${beerTotal(b)}\n  Sold: ${n(state.sold[b])}\n  FINAL: ${f}\n  Delivered: ${delivered(b)}\n  Spilled: ${n(state.spill[b])} (this month: ${monthSpill(b)})\n`;
@@ -350,7 +351,7 @@ function buildCsv(){
       const sold=n(st.sold[b]),sp=n(st.spill[b]),dv=n(st.recv[b].b6)*6+n(st.recv[b].b12)*12+n(st.recv[b].b24)*24;
       const mk=d.slice(0,7)+b;mt[mk]=(mt[mk]||0)+sp;
       let exp="",diff="";if(prev){exp=prevTotal(prev,b)-sold-sp+dv;diff=oh-exp}
-      rows.push([d,name,s1,s2,s3,s4,oh,sold,dv,sp,mt[mk],oh+sold,exp,diff]);
+      rows.push([d,name,s1,s2,s3,s4,oh,sold,dv,sp,mt[mk],oh+sold+sp,exp,diff]);
     });
     prev=st;
   });
