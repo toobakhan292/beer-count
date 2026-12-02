@@ -135,7 +135,7 @@ const BEERS=[["local","Local Beer"],["imported","Imported Beer"],["special","Spe
 const F_BOX=[["b6","Boxes of 6",6],["b12","Boxes of 12",12],["b24","Boxes of 24",24],["loose","Loose bottles",1]];
 const F_BAR=[["r8","Rows of 8",8],["r7","Rows of 7",7],["loose","Loose bottles",1]];
 const F_COOL=[["r7","Rows of 7",7],["r6","Rows of 6",6],["loose","Loose bottles",1]];
-const LOCS=[["storage","Storage",F_BOX],["bar","Bar",F_BAR],["cooler1","Cooler 1",F_COOL],["cooler2","Cooler 2",F_COOL]];
+const LOCS=[["bar","Bar",F_BAR],["cooler1","Cooler 1",F_COOL],["cooler2","Cooler 2",F_COOL],["storage","Storage",F_BOX]];
 const fieldsOf=l=>LOCS.find(x=>x[0]===l)[2];
 const shown=(b,f)=>!(f==="b6"&&b==="local");
 const RECV=b=>[["b6","Boxes of 6"],["b12","Boxes of 12"],["b24","Boxes of 24"]].filter(([f])=>shown(b,f));
@@ -188,6 +188,9 @@ function render(){
   <div class="bbody"><div class="gap" id="gap-${b}"></div>
   ${LOCS.map(([l,ln])=>`<div class="loc"><div class="locname">${ln}<span id="lt-${b}-${l}">${locTotal(b,l)} beers</span></div>
     ${fieldsOf(l).filter(([f])=>shown(b,f)).map(([f,fl])=>`<div class="frow"><div class="fl">${fl}<small id="ft-${b}-${l}-${f}"></small></div>${stepper(`data-b="${b}" data-l="${l}" data-f="${f}"`,n(state.c[b][l][f]))}</div>`).join("")}</div>`).join("")}
+  <div class="spill"><div class="sph">Spillage</div>
+    <div class="frow"><div class="fl">Spilled since last count<small>Number of beers</small></div>${stepper(`data-p="${b}"`,n(state.spill[b]))}</div>
+    <div class="month"><span id="spm-${b}">Total spilled this month</span><b id="spt-${b}">0</b></div></div>
   <div class="tot">
     <div class="big"><span>Counted on hand</span><b id="oh-${b}"></b></div>
     <div class="frow"><div class="fl" id="soldlbl-${b}">Sold since last count</div>${stepper(`data-s="${b}"`,n(state.sold[b]))}</div>
@@ -195,9 +198,6 @@ function render(){
   </div>
   <div class="recv"><div class="k">Delivered since last count</div>
     ${RECV(b).map(([f,fl])=>`<div class="frow"><div class="fl">${fl}</div>${stepper(`data-r="${b}" data-rf="${f}"`,n(state.recv[b][f]))}</div>`).join("")}</div>
-  <div class="spill"><div class="sph">Spillage</div>
-    <div class="frow"><div class="fl">Spilled since last count<small>Number of beers</small></div>${stepper(`data-p="${b}"`,n(state.spill[b]))}</div>
-    <div class="month"><span id="spm-${b}">Total spilled this month</span><b id="spt-${b}">0</b></div></div>
   <div class="cmp" id="cmp-${b}"></div></div></div>`).join("");
   update();
 }
@@ -341,7 +341,7 @@ $("#bkCopy").onclick=async()=>{
 function csvCell(v){v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 function buildCsv(){
   const days=allDays(),dates=Object.keys(days).sort();
-  const rows=[["Date","Beer","Storage","Bar","Cooler 1","Cooler 2","Counted on hand","Sold","Delivered","Spilled","Month spillage to date","Final number","Expected","Difference (negative = short)"]];
+  const rows=[["Date","Beer","Bar","Cooler 1","Cooler 2","Storage","Counted on hand","Sold","Delivered","Spilled","Month spillage to date","Final number","Expected","Difference (negative = short)"]];
   let prev=null;const mt={};
   dates.forEach(d=>{
     const st=norm(days[d]);
